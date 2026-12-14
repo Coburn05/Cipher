@@ -1,3 +1,11 @@
-
-.idea/misc.xml
+# Build output (IntelliJ and run.sh)
+out/
 build/
+*.class
+
+# IntelliJ per-user settings
+.idea/misc.xml
+.idea/workspace.xml
+
+# macOS
+.DS_Store
