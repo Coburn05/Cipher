@@ -79,22 +79,16 @@ public class MatrixManager {
         return (matrixVals[0][loc[1]] + matrixVals[1][loc[0]]); // Return the character pair from matrixVals
     }
 
-    // Needs to be updated: This method returns the number of ways a letter can be encoded
+    // Returns the number of ways a letter can be encoded, counted from the matrix itself
+    // (0 if the letter is not in the matrix)
     public static int getNumWays(char letter) {
-        return switch (letter) {
-            case '+' -> 7;
-            case 'a', 'e', 'i' ->6;
-            case 'o', 'u', 'y' -> 5;
-            case '1', '2', '3', '4', '5', '6', '7', '8', '9',
-                 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I',
-                 'J', 'K', 'L', 'b', 'c', 'd', 'f', 'g', 'h',
-                 'j', 'k', 'l', 'm', 'n', 'p', 'q', 'r', 's',
-                 't', 'v', 'w', 'x', 'z', ' ' -> 4;
-            case '0' -> 3;
-            case 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U',
-                 'V', 'W', 'X', 'Y', 'Z', '\\'-> 2;
-            default -> 1;
-        };
+        int ways = 0;
+        for(char[] row: matrixRef) {
+            for(char current: row) {
+                if (current == letter) ways++;
+            }
+        }
+        return ways;
     }
 
     // Method to get the starting location of the letter based on variation number
