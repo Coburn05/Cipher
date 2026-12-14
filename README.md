@@ -44,3 +44,19 @@ Signature rules
         - this allows for sender verification while including information
           on the encryption rules
 =========== VOID ENDS
+
+=========== HEADER REQUIREMENTS
+Run ./run.sh to encrypt or decrypt a message
+Every encrypted message starts with an 11 character header
+    090QXJTK037
+    - 090   = rotation, must be 000, 090, 180 or 270
+    - QXJTK = 5 random letters A-Z, added automatically
+    - 037   = shift, must be 000 to 255, padded with 0's
+The matrix is rotated first, then shifted, then shuffled
+    - it is shuffled again after every character, so the same letter keeps changing
+    - the passphrase (optional) and the 5 random letters decide the shuffles
+    - the passphrase is NOT in the header, the receiver needs to know it
+    - a wrong passphrase gives scrambled text, not an error
+Keep the header on the message, it is needed to decrypt it
+The header is NOT encrypted yet, so without a passphrase anyone with this code can read the message
+Not supported in messages: " ` ~ new lines, and non-English characters
