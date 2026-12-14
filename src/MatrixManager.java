@@ -70,8 +70,11 @@ public class MatrixManager {
     }
 
     // Method to get the character pair (from `matrixVals`) for a given letter and its variation
-    public static String getCharPair(char letter, int randNum) {
+    public static String getCharPair(char letter, int randNum, Header header, MatrixShuffle shuffle) {
         int[] loc = getLocChar(letter, randNum);
+        if (loc[0] == -1) throw new IllegalArgumentException("Unsupported character: " + letter);
+        loc = header.apply(loc[0], loc[1]);
+        loc = shuffle.apply(loc[0], loc[1]);
         // loc[row, col]
         return (matrixVals[0][loc[1]] + matrixVals[1][loc[0]]); // Return the character pair from matrixVals
     }
@@ -86,7 +89,7 @@ public class MatrixManager {
                  'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I',
                  'J', 'K', 'L', 'b', 'c', 'd', 'f', 'g', 'h',
                  'j', 'k', 'l', 'm', 'n', 'p', 'q', 'r', 's',
-                 't', 'v', 'w', 'x', 'z' -> 4;
+                 't', 'v', 'w', 'x', 'z', ' ' -> 4;
             case '0' -> 3;
             case 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U',
                  'V', 'W', 'X', 'Y', 'Z', '\\'-> 2;
@@ -114,12 +117,12 @@ public class MatrixManager {
     }
 
     // Method to get a letter from the encoded character pair
-    public static char getLetterFromPair(String pair) {
+    public static char getLetterFromPair(String pair, Header header, MatrixShuffle shuffle) {
         String first = pair.substring(0, 1);
         String second = pair.substring(1);
 
-        int col = 0;
-        int row = 0;
+        int col = -1;
+        int row = -1;
 
         // Find the column index for the first part of the pair
         for(int i = 0; i < matrixVals[0].length; i++) {
@@ -138,6 +141,10 @@ public class MatrixManager {
         }
 
         //System.out.println(first + " " + second);
-        return matrixRef[row][col]; // Return the corresponding letter from matrixRef
+        if (row == -1 || col == -1)
+            throw new IllegalArgumentException("Invalid character pair: " + pair);
+        int[] loc = shuffle.undo(row, col);
+        loc = header.undo(loc[0], loc[1]);
+        return matrixRef[loc[0]][loc[1]]; // Return the corresponding letter from matrixRef
     }
 }
