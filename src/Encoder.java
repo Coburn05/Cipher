@@ -27,6 +27,7 @@ public class Encoder {
 
         for(char letter: msgPlainText.toCharArray()) {
             encodedLvl1.append(getPairFromMatrix(letter, header, shuffle)); // Convert each letter and append to the result
+            shuffle.next(); // Change the matrix before the next letter
         }
 
         return header.format() + encodedLvl1; // Return the fully encoded message

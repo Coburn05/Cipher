@@ -30,6 +30,7 @@ public class Decoder {
                             )
                     )
             );
+            shuffle.next(); // Change the matrix the same way the encoder did
         }
         return pairList; // Returns list of decoded letters
     }

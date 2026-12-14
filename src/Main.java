@@ -42,7 +42,7 @@ public class Main {
             shift = askNumber("Shift: ");
         }
         Header header = new Header(rotation, shift);
-        String passphrase = ask("Passphrase to shuffle the matrix (blank for no shuffle): ").trim();
+        String passphrase = ask("Passphrase (optional, blank for none): ").trim();
 
         while (true) {
             String message = ask("Message: ");
