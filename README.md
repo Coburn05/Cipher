@@ -160,13 +160,7 @@ It also doesn't show when an old message has been sent again.
 
 ## Testing
 
-The tests need JUnit, which is one file. Download it into `lib/` once:
-
-```sh
-curl -fL --create-dirs -o lib/junit-platform-console-standalone-1.11.4.jar https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.11.4/junit-platform-console-standalone-1.11.4.jar
-```
-
-Then run the tests:
+The tests need JUnit as a dependency: `lib/junit-platform-console-standalone-1.11.4.jar`.
 
 ```sh
 ./test.sh
