@@ -26,11 +26,14 @@ public class SignatureManager {
     //  - Locates and extracts relevant information
     //  - Verifies the authenticity of a given signature
 
-    private static String senderID = "some super secret string like this one";
-    private static String senderHash = "should be a hash";
+    private final String senderID; // Supplied by the user, see Secrets
+
+    public SignatureManager(Secrets secrets) {
+        senderID = secrets.senderId();
+    }
 
     // Method to verify the integrity and authenticity of a message based on its signature
-    public static boolean verifyMsg(String msg, String signature, int msgNum) {
+    public boolean verifyMsg(String msg, String signature, int msgNum) {
         // Will verify senderID using the hash
         // Generate a new rolling code for the message (likely based on msgNum)
         // Combine the rolling code and senderID, hash it, and compare with the given signature
@@ -40,13 +43,13 @@ public class SignatureManager {
     }
 
     // Method to compute a rolling code based on the message number (msgNum)
-    private static int computeRollingCode(int msgNum) {
+    private int computeRollingCode(int msgNum) {
         // Use some formula or algorithm to compute the rolling code for the given msgNumber
         return -1;
     }
 
-    // Method to verify if the given sender's hash matches the expected senderHash
-    private static boolean verifySenderID(String givenHash) {
+    // Method to verify if the given sender's hash matches the hash of the senderID
+    private boolean verifySenderID(String givenHash) {
         // It's uncertain if this functionality will be needed
         // Message verification is already complex, and this might add unnecessary difficulty
         return false;

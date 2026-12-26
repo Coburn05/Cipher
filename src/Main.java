@@ -1,5 +1,6 @@
 package src;
 
+import java.nio.file.Path;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
 
@@ -8,13 +9,16 @@ public class Main {
 
     public static void main(String[] args) {
         try {
+            if (args.length != 1)
+                throw new IllegalArgumentException("a secrets file is required, e.g. ./run.sh secrets.txt");
+            Secrets secrets = Secrets.load(Path.of(args[0]));
             String choice = ask("(e)ncrypt or (d)ecrypt? ").trim().toLowerCase();
             if (choice.startsWith("e")) {
-                encrypt();
+                encrypt(secrets);
             } else if (choice.startsWith("d")) {
                 String encrypted = ask("Encrypted message (include the header): ").trim();
-                String passphrase = ask("Passphrase (blank if none): ").trim();
-                String decrypted = Decoder.decode(encrypted, passphrase);
+                String passphrase = askPassphrase();
+                String decrypted = Decoder.decode(encrypted, passphrase, secrets);
                 printHeader(encrypted);
                 System.out.println("Decrypted: " + decrypted);
             } else {
@@ -29,7 +33,7 @@ public class Main {
         }
     }
 
-    private static void encrypt() {
+    private static void encrypt(Secrets secrets) {
         System.out.println(Header.REQUIREMENTS);
         int rotation = askNumber("Rotation: ");
         while (!Header.isValidRotation(rotation)) {
@@ -42,19 +46,19 @@ public class Main {
             shift = askNumber("Shift: ");
         }
         Header header = new Header(rotation, shift);
-        String passphrase = ask("Passphrase (optional, blank for none): ").trim();
+        String passphrase = askPassphrase();
 
         while (true) {
             String message = ask("Message: ");
             String encrypted;
             try {
-                encrypted = Encoder.encodeMsg(message, header, passphrase);
+                encrypted = Encoder.encodeMsg(message, header, passphrase, secrets);
             } catch (IllegalArgumentException e) {
                 System.out.println("  " + e.getMessage());
                 continue;
             }
             // Never hand out a message that can't be read back
-            if (!Decoder.decode(encrypted, passphrase).equals(message))
+            if (!Decoder.decode(encrypted, passphrase, secrets).equals(message))
                 throw new IllegalStateException("the encrypted message could not be decrypted");
             printHeader(encrypted);
             System.out.println("Encrypted: " + encrypted);
@@ -71,6 +75,15 @@ public class Main {
     private static String ask(String prompt) {
         System.out.print(prompt);
         return in.nextLine();
+    }
+
+    private static String askPassphrase() {
+        String passphrase = ask("Passphrase: ").trim();
+        while (passphrase.isEmpty()) {
+            System.out.println("  A passphrase is required.");
+            passphrase = ask("Passphrase: ").trim();
+        }
+        return passphrase;
     }
 
     private static int askNumber(String prompt) {

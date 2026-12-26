@@ -3,6 +3,9 @@ out/
 build/
 *.class
 
+# User-supplied secrets
+secrets*.txt
+
 # IntelliJ per-user settings
 .idea/misc.xml
 .idea/workspace.xml
