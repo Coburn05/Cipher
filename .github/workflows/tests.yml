@@ -1,0 +1,32 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # Allows starting a run by hand
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      JUNIT: junit-platform-console-standalone
+      JUNIT_VERSION: 1.11.4
+      JUNIT_SHA256: b016ef6b1c3454d6d7c2c88ce081dabf289699686af6622d6e4e2e1b54b4a2fc
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Download JUnit
+        run: |
+          jar="lib/$JUNIT-$JUNIT_VERSION.jar"
+          curl -fsSL --create-dirs -o "$jar" "https://repo1.maven.org/maven2/org/junit/platform/$JUNIT/$JUNIT_VERSION/$JUNIT-$JUNIT_VERSION.jar"
+          echo "$JUNIT_SHA256  $jar" | sha256sum -c -
+      - name: Run tests
+        run: ./test.sh
