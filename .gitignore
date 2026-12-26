@@ -3,6 +3,9 @@ out/
 build/
 *.class
 
+# JUnit, see Testing in the README
+lib/
+
 # User-supplied secrets
 secrets*.txt
 

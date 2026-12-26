@@ -151,6 +151,23 @@ It also doesn't show when an old message has been sent again.
 | `src/MessageTag.java` | Creates and checks the tag |
 | `src/HashManager.java` | Hashing and random string helpers |
 | `src/SignatureManager.java`, `src/RSAHandler.java` | Unfinished, not used yet |
+| `test.sh`, `test/` | Runs the tests, and the tests themselves |
+
+## Testing
+
+The tests need JUnit, which is one file. Download it into `lib/` once:
+
+```sh
+curl -fL --create-dirs -o lib/junit-platform-console-standalone-1.11.4.jar https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.11.4/junit-platform-console-standalone-1.11.4.jar
+```
+
+Then run the tests:
+
+```sh
+./test.sh
+```
+
+They use made-up secrets, not your secrets file.
 
 ## Planned
 
@@ -162,4 +179,5 @@ It also doesn't show when an old message has been sent again.
 
 1. Create an issue, or pick an existing one, and assign it to yourself.
 2. Open a branch with your name.
-3. When you finish, make the last commit message something like "finished, works as expected".
+3. Run `./test.sh` and check that everything passes.
+4. When you finish, make the last commit message something like "finished, works as expected".
