@@ -1,8 +1,10 @@
 name: Tests
 
 on:
-  push: # Every branch
+  push:
+    branches: ['**'] # Every branch, but not tags, which release.yml handles
   pull_request:
+  workflow_call: # Lets release.yml run these tests
   workflow_dispatch: # Allows starting a run by hand
 
 permissions:

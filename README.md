@@ -169,6 +169,11 @@ Then run the tests:
 
 They cover the cipher and reading the secrets file, but not the prompts. They use made-up secrets, not yours.
 
+## Releases
+
+Pushing a tag such as `v1.0` runs the tests and publishes `cipher.jar` on GitHub. To run it without the
+source code: `java -jar cipher.jar secrets.txt`
+
 ## Planned
 
 - **Message numbers**, to detect old messages being sent again.
