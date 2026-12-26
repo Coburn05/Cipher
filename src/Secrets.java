@@ -17,11 +17,23 @@ import java.util.Map;
 //   [matrix]         16 lines: 16 characters each, spaces count
 // Between sections, blank lines and lines starting with # are ignored.
 public record Secrets(String myId, String theirId, char[][] matrix, String columnLabels, String rowLabels) {
-    private static final int SIZE = 16;
+    private static final int SIZE = MatrixManager.SIZE;
     private static final Map<String, Integer> SECTION_LINES = Map.of(
             "[my-id]", 1, "[their-id]", 1, "[column-labels]", 1, "[row-labels]", 1, "[matrix]", SIZE);
 
     public static Secrets load(Path file) {
+        Map<String, List<String>> sections = readSections(file);
+        String myId = id(sections, "[my-id]");
+        String theirId = id(sections, "[their-id]");
+        if (myId.equals(theirId))
+            throw new IllegalArgumentException("[my-id] and [their-id] in the secrets file must be different");
+        char[][] matrix = sections.get("[matrix]").stream().map(String::toCharArray).toArray(char[][]::new);
+        return new Secrets(myId, theirId, matrix,
+                labels(sections, "[column-labels]"), labels(sections, "[row-labels]"));
+    }
+
+    // Section name -> its lines. Error messages give line numbers, never the values themselves
+    private static Map<String, List<String>> readSections(Path file) {
         List<String> lines;
         try {
             lines = Files.readAllLines(file);
@@ -29,7 +41,6 @@ public record Secrets(String myId, String theirId, char[][] matrix, String colum
             throw new IllegalArgumentException("could not read the secrets file: " + file);
         }
 
-        // Error messages give line numbers, never the values themselves
         Map<String, List<String>> sections = new HashMap<>();
         int i = 0;
         while (i < lines.size()) {
@@ -43,27 +54,17 @@ public record Secrets(String myId, String theirId, char[][] matrix, String colum
                 throw new IllegalArgumentException("secrets file is missing lines in " + name);
             if (sections.put(name, lines.subList(i, i + count)) != null)
                 throw new IllegalArgumentException("secrets file has " + name + " more than once");
-            if (!name.endsWith("-id]")) {
-                for (int line = i; line < i + count; line++) {
-                    if (lines.get(line).length() != SIZE)
-                        throw new IllegalArgumentException("secrets file line " + (line + 1)
-                                + " must be exactly " + SIZE + " characters, spaces included");
-                }
+            for (int end = i + count; i < end; i++) {
+                if (!name.endsWith("-id]") && lines.get(i).length() != SIZE)
+                    throw new IllegalArgumentException("secrets file line " + (i + 1)
+                            + " must be exactly " + SIZE + " characters, spaces included");
             }
-            i += count;
         }
         for (String name : SECTION_LINES.keySet()) {
             if (!sections.containsKey(name))
                 throw new IllegalArgumentException("secrets file is missing " + name);
         }
-
-        String myId = id(sections, "[my-id]");
-        String theirId = id(sections, "[their-id]");
-        if (myId.equals(theirId))
-            throw new IllegalArgumentException("[my-id] and [their-id] in the secrets file must be different");
-        char[][] matrix = sections.get("[matrix]").stream().map(String::toCharArray).toArray(char[][]::new);
-        return new Secrets(myId, theirId, matrix,
-                labels(sections, "[column-labels]"), labels(sections, "[row-labels]"));
+        return sections;
     }
 
     private static String id(Map<String, List<String>> sections, String name) {

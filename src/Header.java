@@ -4,7 +4,8 @@ import java.security.SecureRandom;
 
 // Layout: 3 digits rotation + LETTER_COUNT random letters + 3 digits shift, e.g. "090QXJTKMZPLRAWCYHD037"
 public record Header(int rotation, String letters, int shift) {
-    private static final int SIZE = 16;
+    private static final int SIZE = MatrixManager.SIZE;
+    private static final int CELLS = MatrixManager.CELLS;
     private static final int NUMBER_LENGTH = 3; // Digits in the rotation, and in the shift
     // How many random letters to use. Changing this makes existing messages unreadable
     private static final int LETTER_COUNT = 16;
@@ -33,48 +34,49 @@ public record Header(int rotation, String letters, int shift) {
     }
 
     public static boolean isValidShift(int shift) {
-        return shift >= 0 && shift < SIZE * SIZE;
+        return shift >= 0 && shift < CELLS;
     }
 
     public static Header parse(String text) {
-        if (!text.matches("(?s)\\d{" + NUMBER_LENGTH + "}[A-Z]{" + LETTER_COUNT + "}\\d{" + NUMBER_LENGTH + "}.*"))
+        String number = "\\d{" + NUMBER_LENGTH + "}";
+        if (!text.matches("(?s)" + number + "[A-Z]{" + LETTER_COUNT + "}" + number + ".*"))
             throw new IllegalArgumentException("message does not start with a valid header");
-        return new Header(Integer.parseInt(text.substring(0, NUMBER_LENGTH)), text.substring(NUMBER_LENGTH, LETTERS_END),
-                          Integer.parseInt(text.substring(LETTERS_END, LENGTH)));
+        int rotation = Integer.parseInt(text.substring(0, NUMBER_LENGTH));
+        String letters = text.substring(NUMBER_LENGTH, LETTERS_END);
+        int shift = Integer.parseInt(text.substring(LETTERS_END, LENGTH));
+        return new Header(rotation, letters, shift);
     }
 
     private static String randomLetters() {
         SecureRandom random = new SecureRandom();
-        StringBuilder filler = new StringBuilder();
-        for (int i = 0; i < LETTER_COUNT; i++) filler.append((char) ('A' + random.nextInt(26)));
-        return filler.toString();
+        StringBuilder letters = new StringBuilder();
+        for (int i = 0; i < LETTER_COUNT; i++) letters.append((char) ('A' + random.nextInt(26)));
+        return letters.toString();
     }
 
     public String format() {
-        return String.format("%0" + NUMBER_LENGTH + "d%s%0" + NUMBER_LENGTH + "d", rotation, letters, shift);
+        String number = "%0" + NUMBER_LENGTH + "d";
+        return String.format(number + "%s" + number, rotation, letters, shift);
     }
 
-    // original matrix position -> position after rotating, then shifting
-    public int[] apply(int row, int col) {
+    // Matrix position -> position after rotating clockwise, then shifting
+    public int apply(int position) {
         for (int i = 0; i < rotation / 90; i++) {
-            int oldRow = row;
-            row = col;
-            col = SIZE - 1 - oldRow;
+            int row = position / SIZE;
+            int col = position % SIZE;
+            position = col * SIZE + (SIZE - 1 - row);
         }
-        int index = (row * SIZE + col + shift) % (SIZE * SIZE);
-        return new int[]{index / SIZE, index % SIZE};
+        return (position + shift) % CELLS;
     }
 
-    // reverse of apply: un-shift, then un-rotate
-    public int[] undo(int row, int col) {
-        int index = Math.floorMod(row * SIZE + col - shift, SIZE * SIZE);
-        row = index / SIZE;
-        col = index % SIZE;
+    // Reverse of apply: un-shift, then un-rotate
+    public int undo(int position) {
+        position = Math.floorMod(position - shift, CELLS);
         for (int i = 0; i < rotation / 90; i++) {
-            int oldRow = row;
-            row = SIZE - 1 - col;
-            col = oldRow;
+            int row = position / SIZE;
+            int col = position % SIZE;
+            position = (SIZE - 1 - col) * SIZE + row;
         }
-        return new int[]{row, col};
+        return position;
     }
 }

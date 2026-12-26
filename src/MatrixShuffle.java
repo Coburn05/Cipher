@@ -8,8 +8,7 @@ import java.security.NoSuchAlgorithmException;
 // The same key (see MessageKeys) always gives the same series of shuffles,
 // so the decoder can follow along with the encoder.
 public class MatrixShuffle {
-    private static final int SIZE = 16;
-    private static final int CELLS = SIZE * SIZE;
+    private static final int CELLS = MatrixManager.CELLS;
 
     private final int[] shuffled = new int[CELLS]; // position -> shuffled position
     private final int[] original = new int[CELLS]; // shuffled position -> position
@@ -41,14 +40,12 @@ public class MatrixShuffle {
         for (int i = 0; i < CELLS; i++) original[shuffled[i]] = i;
     }
 
-    public int[] apply(int row, int col) {
-        int index = shuffled[row * SIZE + col];
-        return new int[]{index / SIZE, index % SIZE};
+    public int apply(int position) {
+        return shuffled[position];
     }
 
-    public int[] undo(int row, int col) {
-        int index = original[row * SIZE + col];
-        return new int[]{index / SIZE, index % SIZE};
+    public int undo(int position) {
+        return original[position];
     }
 
     // Repeatable "random" number from 0 to bound - 1, taken from SHA-256(key + counter)

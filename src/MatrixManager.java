@@ -1,111 +1,47 @@
 package src;
-import java.nio.charset.CharsetEncoder;
-import java.util.*;
 
+import java.util.ArrayList;
+import java.util.List;
+
+// The user's matrix of characters, and the labels on its columns and rows.
+// A place in the matrix is a position from 0 to 255, counted along each row from the top left.
 public class MatrixManager {
-    // DOES NOT HANDLE RANDOMIZATION
-    // ONLY DOES LETTER TO CHARACTER CONVERSION
-    // This class manages the transformation of letters to character pairs using the matrix from the user's secrets
+    public static final int SIZE = 16; // Rows, and columns
+    public static final int CELLS = SIZE * SIZE;
 
-    // The matrices are supplied when the program starts, see Secrets
-    //  - One matrix holds the English letters
-    //  - Another matrix holds corresponding encoded characters
-    //  - The same index in both matrices refers to the same encoded pair
-
-    // The matrix that holds the letters to be encoded
-    private final char[][] matrixRef;
-
-    // The labels that make up the character pairs for the letters in the `matrixRef`
+    private final char[][] letters;
     private final String columnLabels;
     private final String rowLabels;
 
     public MatrixManager(Secrets secrets) {
-        matrixRef = secrets.matrix();
+        letters = secrets.matrix();
         columnLabels = secrets.columnLabels();
         rowLabels = secrets.rowLabels();
     }
 
-    private void count() {
-        HashMap<Character, Integer> countSet = new HashMap<>();
-
-        for(char[] arr: matrixRef) {
-            for(char letr: arr) {
-                countSet.put(letr, countSet.getOrDefault(letr, 0) + 1);
-            }
+    // Every position that holds the letter. Empty if the letter isn't in the matrix
+    public List<Integer> positionsOf(char letter) {
+        List<Integer> positions = new ArrayList<>();
+        for (int position = 0; position < CELLS; position++) {
+            if (letterAt(position) == letter) positions.add(position);
         }
-
-        for(Map.Entry<Character, Integer> entry: countSet.entrySet()) {
-            System.out.println("char " + entry.getKey() + " | val " + entry.getValue());
-        }
+        return positions;
     }
 
-    //public static void main(String[] args) {
-    //   count();
-    //}
-
-    private int[] getLocChar(char letter, int randNum) {
-        int[] start = getStart(letter, randNum); // Get the starting point based on variation
-
-        for(int col = start[0]; col < matrixRef.length; col++) {
-            for (int row = start[1]; row < matrixRef[col].length; row++) {
-                if (letter == matrixRef[row][col])
-                    return new int[]{row, col}; // Return location if found
-            }
-        }
-        System.out.println("Could not find char...");
-        return new int[]{-1, -1}; // Return an invalid location if character not found
+    public char letterAt(int position) {
+        return letters[position / SIZE][position % SIZE];
     }
 
-    // Method to get the character pair (from the labels) for a given letter and its variation
-    public String getCharPair(char letter, int randNum, Header header, MatrixShuffle shuffle) {
-        int[] loc = getLocChar(letter, randNum);
-        if (loc[0] == -1) throw new IllegalArgumentException("Unsupported character: " + letter);
-        loc = header.apply(loc[0], loc[1]);
-        loc = shuffle.apply(loc[0], loc[1]);
-        // loc[row, col]
-        return "" + columnLabels.charAt(loc[1]) + rowLabels.charAt(loc[0]); // Return the character pair
+    // A pair is the column label, then the row label
+    public String pairAt(int position) {
+        return "" + columnLabels.charAt(position % SIZE) + rowLabels.charAt(position / SIZE);
     }
 
-    // Returns the number of ways a letter can be encoded, counted from the matrix itself
-    // (0 if the letter is not in the matrix)
-    public int getNumWays(char letter) {
-        int ways = 0;
-        for(char[] row: matrixRef) {
-            for(char current: row) {
-                if (current == letter) ways++;
-            }
-        }
-        return ways;
-    }
-
-    // Method to get the starting location of the letter based on variation number
-    // looks soooooo good :)
-    private int[] getStart(char letter, int variation) {
-        int numSeen = 0;
-        for(int row = 0; row < matrixRef.length; row++) {
-            for (int col = 0; col < matrixRef[row].length; col++) {
-                //System.out.println(matrixRef[row][col] + " Looking for: " +  letter);
-                if (letter == matrixRef[row][col]) {
-                    numSeen++;
-                    if (numSeen == variation) {
-                        //System.out.println("return: " + row + " " + col);
-                        return new int[]{col, row}; // Return when the correct variation is found
-                    }
-                }
-            }
-        }
-        return new int[]{0, 0}; // Return default location if not found
-    }
-
-    // Method to get a letter from the encoded character pair
-    public char getLetterFromPair(String pair, Header header, MatrixShuffle shuffle) {
-        int col = columnLabels.indexOf(pair.charAt(0)); // The first part of the pair is the column
-        int row = rowLabels.indexOf(pair.charAt(1)); // The second part is the row
-
+    public int positionOfPair(String pair) {
+        int col = columnLabels.indexOf(pair.charAt(0));
+        int row = rowLabels.indexOf(pair.charAt(1));
         if (row == -1 || col == -1)
             throw new IllegalArgumentException("Invalid character pair: " + pair);
-        int[] loc = shuffle.undo(row, col);
-        loc = header.undo(loc[0], loc[1]);
-        return matrixRef[loc[0]][loc[1]]; // Return the corresponding letter from matrixRef
+        return row * SIZE + col;
     }
 }

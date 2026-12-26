@@ -16,11 +16,7 @@ public class Main {
             if (choice.startsWith("e")) {
                 encrypt(secrets);
             } else if (choice.startsWith("d")) {
-                String encrypted = ask("Encrypted message (include the header): ").trim();
-                String passphrase = askPassphrase();
-                String decrypted = Decoder.decode(encrypted, passphrase, secrets);
-                printHeader(encrypted);
-                System.out.println("Decrypted: " + decrypted);
+                decrypt(secrets);
             } else {
                 throw new IllegalArgumentException("please enter e or d");
             }
@@ -52,18 +48,27 @@ public class Main {
             String message = ask("Message: ");
             String encrypted;
             try {
-                encrypted = Encoder.encodeMsg(message, header, passphrase, secrets);
+                encrypted = Encoder.encodeMsg(message, header, passphrase, secrets, secrets.myId(), secrets.theirId());
             } catch (IllegalArgumentException e) {
                 System.out.println("  " + e.getMessage());
                 continue;
             }
             // Never hand out a message that can't be read back
-            if (!Decoder.decode(encrypted, passphrase, secrets).equals(message))
+            if (!Decoder.decode(encrypted, passphrase, secrets, secrets.myId(), secrets.theirId()).equals(message))
                 throw new IllegalStateException("the encrypted message could not be decrypted");
             printHeader(encrypted);
             System.out.println("Encrypted: " + encrypted);
             return;
         }
+    }
+
+    private static void decrypt(Secrets secrets) {
+        String encrypted = ask("Encrypted message (include the header): ").trim();
+        String passphrase = askPassphrase();
+        // The other person sent it, so the IDs are the opposite way round to encrypting
+        String decrypted = Decoder.decode(encrypted, passphrase, secrets, secrets.theirId(), secrets.myId());
+        printHeader(encrypted);
+        System.out.println("Decrypted: " + decrypted);
     }
 
     private static void printHeader(String encrypted) {

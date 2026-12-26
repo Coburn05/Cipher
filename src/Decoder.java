@@ -1,49 +1,32 @@
 package src;
-import java.util.ArrayList;
-import java.util.List;
 
+// Turns an encrypted message back into plain text, by undoing the steps in Encoder in reverse
 public class Decoder {
-    // This class is responsible for decoding an encoded message
-    // The decoding involves converting character pairs back into letters
 
-    public static String decode(String encoded, String passphrase, Secrets secrets) {
-        // Takes the encoded string and decodes it to the original message
-        Header header = Header.parse(encoded); // Validates the header before it is cut off
-        if ((encoded.length() - Header.LENGTH) % 2 != 0)
+    public static String decode(String encoded, String passphrase, Secrets secrets,
+                                String senderId, String receiverId) {
+        Header header = Header.parse(encoded);
+        int tagStart = encoded.length() - MessageTag.LENGTH;
+        if (tagStart < Header.LENGTH || (tagStart - Header.LENGTH) % 2 != 0)
             throw new IllegalArgumentException("encrypted message is incomplete");
+        String untagged = encoded.substring(0, tagStart);
+        String tag = encoded.substring(tagStart);
+
+        // Check the tag before decrypting anything, so a changed message is never shown
         MessageKeys keys = new MessageKeys(passphrase, header);
-        List<String> pairList = getPair(encoded.substring(Header.LENGTH), new MatrixManager(secrets), header, new MatrixShuffle(keys.shuffleKey())); // Extract character pairs from encoded message
-        return decodeMsg(pairList).toString(); // Return the decoded message
-    }
+        if (!MessageTag.matches(tag, keys.tagKey(), senderId, receiverId, untagged))
+            throw new IllegalArgumentException("wrong passphrase or IDs, or the message was changed");
 
-    private static List<String> getPair(String encoded, MatrixManager matrix, Header header, MatrixShuffle shuffle) {
-        // This method splits the encoded string into character pairs and decodes each pair using the MatrixManager
-
-        ArrayList<String> pairList = new ArrayList<>();
-        for(int first = 0; first < encoded.length() - 1; first += 2) {
-            int second = first + 1;
-
-            // Decoding each pair and adding the result to pairList
-            pairList.add(
-                    String.valueOf(
-                            matrix.getLetterFromPair(
-                                    encoded.substring(first, second + 1), header, shuffle // Extract 2-character substring
-                            )
-                    )
-            );
-            shuffle.next(); // Change the matrix the same way the encoder did
+        MatrixManager matrix = new MatrixManager(secrets);
+        MatrixShuffle shuffle = new MatrixShuffle(keys.shuffleKey());
+        StringBuilder message = new StringBuilder();
+        for (int i = Header.LENGTH; i < tagStart; i += 2) {
+            int position = matrix.positionOfPair(untagged.substring(i, i + 2));
+            position = shuffle.undo(position);
+            position = header.undo(position);
+            message.append(matrix.letterAt(position));
+            shuffle.next();
         }
-        return pairList; // Returns list of decoded letters
-    }
-
-    private static String decodeMsg(List<String> list) {
-        // This method combines the list of decoded letters back into a full message
-        //ArrayList<Integer[]> locationList = new ArrayList<>();
-        String msg = "";
-        for(String str: list) {
-            msg += str; // Concatenates each decoded letter to form the final message
-        }
-
-        return msg; // Returns the decoded message
+        return message.toString();
     }
 }
