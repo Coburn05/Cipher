@@ -5,15 +5,19 @@ two people. Each character becomes a pair of characters looked up in a secret 16
 is reshuffled after every character, so the same letter keeps changing, and a tag at the end of each
 message shows whether anyone has changed it.
 
-> This is a learning project with a home-made cipher. Don't use it to protect real secrets;
-> use a reviewed cipher such as AES-GCM for that.
+> **I made this for fun.** It isn't a serious cryptography tool. I know there are well-tested methods, such as
+> AES-GCM, that are proven to work, and you should use one of those to protect anything important.
+> I just enjoyed the idea of designing my own cipher and wanted to build it.
 
 ## Setup
 
-You need a JDK, version 16 or newer. There are no other dependencies.
+You need Java 16 or newer. Then either:
+
+- download `cipher.jar` from the [latest release](https://github.com/Coburn05/Cipher/releases/latest), or
+- clone this repo to run it from source, which needs a JDK.
 
 The matrix and other secrets are not part of the code. You supply them in a secrets file, and the
-program won't start without it. Create `secrets.txt` in the project folder:
+program won't start without it. Create `secrets.txt` next to `cipher.jar`, or in the project folder:
 
 ```
 [my-id]
@@ -48,11 +52,11 @@ abcdefghijklmnop
 ## Running it
 
 ```sh
-./run.sh secrets.txt
+java -jar cipher.jar secrets.txt   # The downloaded release
+./run.sh secrets.txt               # From source
 ```
 
-This compiles `src/` into `build/` and starts the program, which prompts for everything else.
-You and the other person need to agree on a passphrase. It is shown on screen as you type it.
+The program prompts for everything else. You and the other person need to agree on a passphrase. It is shown on screen as you type it.
 
 Encrypting, as user-a:
 
@@ -152,6 +156,7 @@ It also doesn't show when an old message has been sent again.
 | `src/HashManager.java` | Hashing and random string helpers |
 | `src/SignatureManager.java`, `src/RSAHandler.java` | Unfinished, not used yet |
 | `test.sh`, `test/` | Runs the tests, and the tests themselves |
+| `.github/workflows/` | Runs the tests and publishes releases on GitHub |
 
 ## Testing
 
@@ -169,10 +174,12 @@ Then run the tests:
 
 They cover the cipher and reading the secrets file, but not the prompts. They use made-up secrets, not yours.
 
+GitHub also runs them on every push and pull request. Each run's page in the
+[Actions tab](https://github.com/Coburn05/Cipher/actions) lists any broken tests.
+
 ## Releases
 
-Pushing a tag such as `v1.0` runs the tests and publishes `cipher.jar` on GitHub. To run it without the
-source code: `java -jar cipher.jar secrets.txt`
+Pushing a tag such as `v1.0` runs the tests, then publishes `cipher.jar` if they pass.
 
 ## Planned
 
@@ -186,3 +193,4 @@ source code: `java -jar cipher.jar secrets.txt`
 2. Open a branch with your name.
 3. Run `./test.sh` and check that everything passes.
 4. When you finish, make the last commit message something like "finished, works as expected".
+5. Open a pull request. The tests must pass before it can be merged.
