@@ -1,8 +1,7 @@
 name: Tests
 
 on:
-  push:
-    branches: [main]
+  push: # Every branch
   pull_request:
   workflow_dispatch: # Allows starting a run by hand
 
@@ -29,4 +28,26 @@ jobs:
           curl -fsSL --create-dirs -o "$jar" "https://repo1.maven.org/maven2/org/junit/platform/$JUNIT/$JUNIT_VERSION/$JUNIT-$JUNIT_VERSION.jar"
           echo "$JUNIT_SHA256  $jar" | sha256sum -c -
       - name: Run tests
-        run: ./test.sh
+        shell: bash # Makes the step fail if the tests do, even with tee
+        run: ./test.sh --disable-ansi-colors 2>&1 | tee results.txt
+      - name: Show what is broken
+        if: always() && hashFiles('results.txt') != ''
+        run: |
+          {
+            if grep -q ' 0 tests failed ' results.txt; then
+              echo "## All tests passed"
+            elif grep -q 'tests failed' results.txt; then
+              echo "## Broken tests"
+              echo '```'
+              grep -E '^  JUnit Jupiter:|^    =>' results.txt | sed 's/^  JUnit Jupiter://'
+              echo '```'
+            else
+              echo "## The tests could not run"
+            fi
+            echo '<details><summary>Full output</summary>'
+            echo
+            echo '```'
+            cat results.txt
+            echo '```'
+            echo '</details>'
+          } >> "$GITHUB_STEP_SUMMARY"
