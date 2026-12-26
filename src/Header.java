@@ -2,15 +2,19 @@ package src;
 
 import java.security.SecureRandom;
 
-// Layout: 3 digits rotation + 5 random letters + 3 digits shift, e.g. "090QXJTK037"
+// Layout: 3 digits rotation + LETTER_COUNT random letters + 3 digits shift, e.g. "090QXJTKMZPLRAWCYHD037"
 public record Header(int rotation, String letters, int shift) {
     private static final int SIZE = 16;
-    public static final int LENGTH = 11;
+    private static final int NUMBER_LENGTH = 3; // Digits in the rotation, and in the shift
+    // How many random letters to use. Changing this makes existing messages unreadable
+    private static final int LETTER_COUNT = 16;
+    private static final int LETTERS_END = NUMBER_LENGTH + LETTER_COUNT;
+    public static final int LENGTH = LETTERS_END + NUMBER_LENGTH;
     public static final String REQUIREMENTS = """
             Header requirements:
               Rotation: 0, 90, 180 or 270
               Shift:    a whole number from 0 to 255
-              (5 random letters are added between them for you)""";
+              (%d random letters are added between them for you)""".formatted(LETTER_COUNT);
 
     // Creates a header with new random letters
     public Header(int rotation, int shift) {
@@ -33,21 +37,21 @@ public record Header(int rotation, String letters, int shift) {
     }
 
     public static Header parse(String text) {
-        if (!text.matches("(?s)\\d{3}[A-Z]{5}\\d{3}.*"))
+        if (!text.matches("(?s)\\d{" + NUMBER_LENGTH + "}[A-Z]{" + LETTER_COUNT + "}\\d{" + NUMBER_LENGTH + "}.*"))
             throw new IllegalArgumentException("message does not start with a valid header");
-        return new Header(Integer.parseInt(text.substring(0, 3)), text.substring(3, 8),
-                          Integer.parseInt(text.substring(8, 11)));
+        return new Header(Integer.parseInt(text.substring(0, NUMBER_LENGTH)), text.substring(NUMBER_LENGTH, LETTERS_END),
+                          Integer.parseInt(text.substring(LETTERS_END, LENGTH)));
     }
 
     private static String randomLetters() {
         SecureRandom random = new SecureRandom();
         StringBuilder filler = new StringBuilder();
-        for (int i = 0; i < 5; i++) filler.append((char) ('A' + random.nextInt(26)));
+        for (int i = 0; i < LETTER_COUNT; i++) filler.append((char) ('A' + random.nextInt(26)));
         return filler.toString();
     }
 
     public String format() {
-        return String.format("%03d%s%03d", rotation, letters, shift);
+        return String.format("%0" + NUMBER_LENGTH + "d%s%0" + NUMBER_LENGTH + "d", rotation, letters, shift);
     }
 
     // original matrix position -> position after rotating, then shifting
