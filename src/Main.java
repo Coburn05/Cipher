@@ -5,13 +5,12 @@ import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 public class Main {
+    private static final String SETUP_HELP = "https://github.com/Coburn05/Cipher#setup";
     private static final Scanner in = new Scanner(System.in);
 
     public static void main(String[] args) {
         try {
-            if (args.length != 1)
-                throw new IllegalArgumentException("a secrets file is required, e.g. ./run.sh secrets.txt");
-            Secrets secrets = Secrets.load(Path.of(args[0]));
+            Secrets secrets = loadSecrets(args);
             String choice = ask("(e)ncrypt or (d)ecrypt? ").trim().toLowerCase();
             if (choice.startsWith("e")) {
                 encrypt(secrets);
@@ -26,6 +25,19 @@ public class Main {
         } catch (NoSuchElementException e) {
             System.err.println("\nError: no input given");
             System.exit(1);
+        }
+    }
+
+    private static Secrets loadSecrets(String[] args) {
+        try {
+            if (args.length != 1)
+                throw new IllegalArgumentException("""
+                        a secrets file is required. Start the program with one of:
+                          ./run.sh secrets.txt
+                          java -jar cipher.jar secrets.txt""");
+            return Secrets.load(Path.of(args[0]));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(e.getMessage() + "\nHow to write a secrets file: " + SETUP_HELP);
         }
     }
 
