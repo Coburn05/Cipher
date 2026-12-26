@@ -11,7 +11,8 @@ public class Decoder {
         Header header = Header.parse(encoded); // Validates the header before it is cut off
         if ((encoded.length() - Header.LENGTH) % 2 != 0)
             throw new IllegalArgumentException("encrypted message is incomplete");
-        List<String> pairList = getPair(encoded.substring(Header.LENGTH), new MatrixManager(secrets), header, new MatrixShuffle(passphrase, header)); // Extract character pairs from encoded message
+        MessageKeys keys = new MessageKeys(passphrase, header);
+        List<String> pairList = getPair(encoded.substring(Header.LENGTH), new MatrixManager(secrets), header, new MatrixShuffle(keys.shuffleKey())); // Extract character pairs from encoded message
         return decodeMsg(pairList).toString(); // Return the decoded message
     }
 

@@ -1,19 +1,15 @@
 package src;
 
 import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
-import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.PBEKeySpec;
+import java.security.NoSuchAlgorithmException;
 
 // Shuffles the matrix positions, and reshuffles them after every character of a message.
-// The same passphrase and header letters always give the same series of shuffles,
+// The same key (see MessageKeys) always gives the same series of shuffles,
 // so the decoder can follow along with the encoder.
 public class MatrixShuffle {
     private static final int SIZE = 16;
     private static final int CELLS = SIZE * SIZE;
-    private static final int ITERATIONS = 600_000; // Deliberately slow, to make guessing passphrases harder
 
     private final int[] shuffled = new int[CELLS]; // position -> shuffled position
     private final int[] original = new int[CELLS]; // shuffled position -> position
@@ -22,14 +18,11 @@ public class MatrixShuffle {
     private final MessageDigest sha;
     private long counter = 0; // Never reset, so every shuffle in a message is different
 
-    public MatrixShuffle(String passphrase, Header header) {
-        if (passphrase.isBlank()) throw new IllegalArgumentException("a passphrase is required");
+    public MatrixShuffle(byte[] key) {
+        this.key = key;
         try {
-            PBEKeySpec spec = new PBEKeySpec(passphrase.toCharArray(),
-                    header.letters().getBytes(StandardCharsets.UTF_8), ITERATIONS, 256);
-            key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
             sha = MessageDigest.getInstance("SHA-256");
-        } catch (GeneralSecurityException e) {
+        } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("could not set up the matrix shuffle", e);
         }
         for (int i = 0; i < CELLS; i++) shuffled[i] = i;

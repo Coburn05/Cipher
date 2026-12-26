@@ -22,7 +22,8 @@ public class Encoder {
 
     public static String encodeMsg(String msgPlainText, Header header, String passphrase, Secrets secrets) {
         MatrixManager matrix = new MatrixManager(secrets);
-        MatrixShuffle shuffle = new MatrixShuffle(passphrase, header);
+        MessageKeys keys = new MessageKeys(passphrase, header);
+        MatrixShuffle shuffle = new MatrixShuffle(keys.shuffleKey());
         // Encodes the entire plain text message by converting each character into an encoded pair
         StringBuilder encodedLvl1 = new StringBuilder();
 
