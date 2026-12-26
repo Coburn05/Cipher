@@ -7,5 +7,11 @@ build/
 .idea/misc.xml
 .idea/workspace.xml
 
+# Local project map for AI agents
+.agent/
+
 # macOS
 .DS_Store
+
+# Original design notes, kept locally
+src/Text Files/
