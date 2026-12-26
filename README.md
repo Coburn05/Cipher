@@ -167,7 +167,7 @@ Then run the tests:
 ./test.sh
 ```
 
-They use made-up secrets, not your secrets file.
+They cover the cipher and reading the secrets file, but not the prompts. They use made-up secrets, not yours.
 
 ## Planned
 
