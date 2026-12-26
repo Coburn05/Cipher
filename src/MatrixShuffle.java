@@ -22,8 +22,8 @@ public class MatrixShuffle {
     private final MessageDigest sha;
     private long counter = 0; // Never reset, so every shuffle in a message is different
 
-    // With an empty passphrase the matrix still changes, but anyone with the header can follow it
     public MatrixShuffle(String passphrase, Header header) {
+        if (passphrase.isBlank()) throw new IllegalArgumentException("a passphrase is required");
         try {
             PBEKeySpec spec = new PBEKeySpec(passphrase.toCharArray(),
                     header.letters().getBytes(StandardCharsets.UTF_8), ITERATIONS, 256);

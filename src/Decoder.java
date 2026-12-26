@@ -6,16 +6,16 @@ public class Decoder {
     // This class is responsible for decoding an encoded message
     // The decoding involves converting character pairs back into letters
 
-    public static String decode(String encoded, String passphrase) {
+    public static String decode(String encoded, String passphrase, Secrets secrets) {
         // Takes the encoded string and decodes it to the original message
         Header header = Header.parse(encoded); // Validates the header before it is cut off
         if ((encoded.length() - Header.LENGTH) % 2 != 0)
             throw new IllegalArgumentException("encrypted message is incomplete");
-        List<String> pairList = getPair(encoded.substring(Header.LENGTH), header, new MatrixShuffle(passphrase, header)); // Extract character pairs from encoded message
+        List<String> pairList = getPair(encoded.substring(Header.LENGTH), new MatrixManager(secrets), header, new MatrixShuffle(passphrase, header)); // Extract character pairs from encoded message
         return decodeMsg(pairList).toString(); // Return the decoded message
     }
 
-    private static List<String> getPair(String encoded, Header header, MatrixShuffle shuffle) {
+    private static List<String> getPair(String encoded, MatrixManager matrix, Header header, MatrixShuffle shuffle) {
         // This method splits the encoded string into character pairs and decodes each pair using the MatrixManager
 
         ArrayList<String> pairList = new ArrayList<>();
@@ -25,7 +25,7 @@ public class Decoder {
             // Decoding each pair and adding the result to pairList
             pairList.add(
                     String.valueOf(
-                            MatrixManager.getLetterFromPair(
+                            matrix.getLetterFromPair(
                                     encoded.substring(first, second + 1), header, shuffle // Extract 2-character substring
                             )
                     )
