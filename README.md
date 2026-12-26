@@ -1,67 +1,120 @@
 # Cipher
 
-A command-line program, written in plain Java, that encrypts and decrypts text messages.
-Each character becomes a pair of characters looked up in a 16x16 matrix. The matrix is rotated,
-shifted, and then reshuffled after every character, so the same letter keeps changing.
+A command-line program, written in plain Java, that encrypts and decrypts text messages between
+two people. Each character becomes a pair of characters looked up in a secret 16x16 matrix. The matrix
+is reshuffled after every character, so the same letter keeps changing, and a tag at the end of each
+message shows whether anyone has changed it.
 
 > This is a learning project with a home-made cipher. Don't use it to protect real secrets;
 > use a reviewed cipher such as AES-GCM for that.
 
-## Running it
+## Setup
 
 You need a JDK, version 16 or newer. There are no other dependencies.
 
-```sh
-./run.sh
+The matrix and other secrets are not part of the code. You supply them in a secrets file, and the
+program won't start without it. Create `secrets.txt` in the project folder:
+
+```
+[my-id]
+user-a
+
+[their-id]
+user-b
+
+[column-labels]
+ABCDEFGHIJKLMNOP
+
+[row-labels]
+abcdefghijklmnop
+
+[matrix]
+(replace this line with 16 lines of 16 characters)
 ```
 
-This compiles `src/` into `build/` and starts the program, which prompts for everything it needs.
+| Section | What to put in it |
+|---|---|
+| `[my-id]` | A name for you |
+| `[their-id]` | A name for the person you exchange messages with |
+| `[column-labels]` | 16 different characters, no spaces. Used for the first character of each pair |
+| `[row-labels]` | 16 different characters, no spaces. Used for the second character of each pair |
+| `[matrix]` | 16 lines of exactly 16 characters. Spaces count, including at the ends of lines |
 
-Encrypting:
+- **You can only send characters that are in your matrix.** Put common letters in more than once,
+  so there are more ways to write them.
+- **The other person needs the same labels and matrix**, with the two IDs the opposite way round.
+- **Keep the file private.** Files named `secrets*.txt` are ignored by git. Don't use the example labels above.
+
+## Running it
+
+```sh
+./run.sh secrets.txt
+```
+
+This compiles `src/` into `build/` and starts the program, which prompts for everything else.
+You and the other person need to agree on a passphrase. It is shown on screen as you type it.
+
+Encrypting, as user-a:
 
 ```
 (e)ncrypt or (d)ecrypt? e
 Header requirements:
   Rotation: 0, 90, 180 or 270
   Shift:    a whole number from 0 to 255
-  (5 random letters are added between them for you)
+  (16 random letters are added between them for you)
 Rotation: 90
 Shift: 37
-Passphrase (optional, blank for none): blue tiger
+Passphrase: blue tiger
 Message: something else
-Header:    090ZPFUG037 (rotation 90, shift 37)
-Encrypted: 090ZPFUG037{]127B1(\5gN@2#>1>{(@GgN\>RB
+Header:    090EFMTJIXBJMOSROPC037 (rotation 90, shift 37)
+Encrypted: 090EFMTJIXBJMOSROPC037IcEeFnDoJgKjIfLnJcCfIjLbMcAhf9b8c1289cc47d81057d88fbaf326a86
 ```
 
-Decrypting:
+Send the whole `Encrypted:` value.
+
+Decrypting, as user-b:
 
 ```
 (e)ncrypt or (d)ecrypt? d
-Encrypted message (include the header): 090ZPFUG037{]127B1(\5gN@2#>1>{(@GgN\>RB
-Passphrase (blank if none): blue tiger
-Header:    090ZPFUG037 (rotation 90, shift 37)
+Encrypted message (include the header): 090EFMTJIXBJMOSROPC037IcEeFnDoJgKjIfLnJcCfIjLbMcAhf9b8c1289cc47d81057d88fbaf326a86
+Passphrase: blue tiger
+Header:    090EFMTJIXBJMOSROPC037 (rotation 90, shift 37)
 Decrypted: something else
 ```
 
-Send the whole `Encrypted:` value, including the header. The receiver also needs the passphrase,
-which is not part of the message.
+You can only decrypt messages from the other person, not ones you sent yourself.
 
-### Supported characters
-
-Letters, digits, spaces, and all English keyboard symbols except `"`, `` ` `` and `~`.
-New lines and non-English characters are not supported.
+If you see `wrong passphrase or IDs, or the message was changed`, check the passphrase, that the whole
+message was copied, and that the two secrets files match. If all of that is right, don't trust the message.
 
 ## How it works
 
+An encrypted message has three parts:
+
+| Part | Length | Example |
+|---|---|---|
+| Header | 22 characters | `090EFMTJIXBJMOSROPC037` |
+| Encrypted text | 2 characters for each character of the message | `IcEeFnDo...` |
+| Tag | 32 characters | `f9b8c1289cc47d81057d88fbaf326a86` |
+
 ### The header
 
-Every encrypted message starts with an 11-character, unencrypted header, such as `090QXJTK037`:
+The header is not encrypted. It holds:
 
 | Part | Meaning |
 |---|---|
 | `090` | Rotation: `000`, `090`, `180` or `270` |
-| `QXJTK` | 5 random letters A-Z, added automatically |
+| `EFMTJIXBJMOSROPC` | 16 random letters, which make each message's keys different |
 | `037` | Shift: `000` to `255` |
+
+To change the number of random letters, edit `LETTER_COUNT` in `src/Header.java`. Both people need the
+same value, and existing messages will stop working.
+
+### The keys
+
+The passphrase and the random letters are turned into a master key with PBKDF2 (HMAC-SHA256, 600,000
+rounds). It is deliberately slow, to make guessing passphrases harder. Two separate keys are made from
+the master key: one for shuffling the matrix and one for the tag.
 
 ### Encrypting a character
 
@@ -72,21 +125,16 @@ Every encrypted message starts with an 11-character, unencrypted header, such as
 5. Write the column label, then the row label, of where it ended up.
 6. Reshuffle the matrix before the next character.
 
-Decrypting undoes these steps in reverse order. An encrypted message is always
-`11 + 2 × message length` characters long.
+Decrypting undoes these steps in reverse order.
 
-### The shuffle
+### The tag
 
-The passphrase and the header's 5 letters are turned into a key with PBKDF2 (HMAC-SHA256,
-600,000 iterations). The key drives a repeatable series of shuffles, so both sides stay in step.
+The tag is an HMAC-SHA256 of the sender's ID, the receiver's ID, the header and the encrypted text,
+cut to 128 bits. The receiver's program calculates it again and compares the two before decrypting.
+If they differ, it shows an error and no text.
 
-## Limitations
-
-- **Without a passphrase there is no secrecy.** Anyone with this code can read the message.
-- **A wrong passphrase gives scrambled text, not an error.** Most tampering isn't detected either.
-- **A lost pair scrambles everything after it**, because the shuffles fall out of step.
-- **The passphrase is shown on screen** as you type it.
-- **There are no automated tests.**
+The tag does not prove which person wrote a message, because both people have the same secrets.
+It also doesn't show when an old message has been sent again.
 
 ## Project layout
 
@@ -94,27 +142,21 @@ The passphrase and the header's 5 letters are turned into a key with PBKDF2 (HMA
 |---|---|
 | `run.sh` | Compiles and runs the program |
 | `src/Main.java` | Prompts, input checks and output |
-| `src/Encoder.java`, `src/Decoder.java` | Convert whole messages to and from pairs |
+| `src/Secrets.java` | Reads and checks the secrets file |
+| `src/Encoder.java`, `src/Decoder.java` | Encrypt and decrypt whole messages |
 | `src/Header.java` | Reads and writes the header; does the rotation and shift |
-| `src/MatrixManager.java` | Holds the matrix and its labels; looks up characters and pairs |
-| `src/MatrixShuffle.java` | Derives the key and shuffles the matrix |
-| `src/HashManager.java` | SHA-256 and random string helpers, not used by the program yet |
-| `src/SignatureManager.java`, `src/RSAHandler.java` | Unfinished stubs for message signing |
-| `src/Text Files/` | Original design notes, partly out of date |
+| `src/MatrixManager.java` | Looks up characters and pairs in the matrix |
+| `src/MessageKeys.java` | Makes the shuffle key and tag key from the passphrase |
+| `src/MatrixShuffle.java` | Shuffles the matrix |
+| `src/MessageTag.java` | Creates and checks the tag |
+| `src/HashManager.java` | Hashing and random string helpers |
+| `src/SignatureManager.java`, `src/RSAHandler.java` | Unfinished, not used yet |
 
-## Planned: signatures
+## Planned
 
-Signatures would let the receiver check who sent a message and that it wasn't changed.
-The original idea is a rolling code based on the message number and sender ID:
-
-```
-SenderID                       = Hash(Sender_Private_Key)
-RollingCode(MSG_NUM, SenderID) = Hash(MSG_NUM % SenderID)
-Signature                      = Hash(MSG + RollingCode(MSG_NUM, SenderID))
-```
-
-None of this is implemented. The notes in `src/SignatureManager.java` discuss alternatives, and
-the full original design is in `src/Text Files/README.txt`.
+- **Message numbers**, to detect old messages being sent again.
+- **Signatures**, to prove who wrote a message. Ideas are in `src/SignatureManager.java`.
+- **Contacts**, to exchange messages with more than one person.
 
 ## Contributing
 
