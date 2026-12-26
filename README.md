@@ -1,62 +1,123 @@
-for contributing please open a branch with your name.
-create and/or assign the issue you want to work on to yourself
-when you finish with your work have the last commit be something like
-"finished, works as expected"
+# Cipher
 
-More info found in /src/Text Files
+A command-line program, written in plain Java, that encrypts and decrypts text messages.
+Each character becomes a pair of characters looked up in a 16x16 matrix. The matrix is rotated,
+shifted, and then reshuffled after every character, so the same letter keeps changing.
 
-Message is encrypted using a 11x11 matrix
-    - matrix can be rotated and shifted
-    - transformations to the matrix are defined in the header
-    - header is encrypted using a rule hidden in the signature
-each letter or number has 3 ways to write it (including spaces)
-using the matrix letters from the plain-text (original message)
-are converted into character pairs.
-    a -> ~!
-    b -> @d
-    c -> hC
-    ... -> ...
-character pairs can then be encrypted again with a different cypher
+> This is a learning project with a home-made cipher. Don't use it to protect real secrets;
+> use a reviewed cipher such as AES-GCM for that.
 
-Verification is to be set using a rolling code.
-The code is defined as a function that takes in communication number,
-and the sender ID
-    SenderID = [Hash](Sender_Private_Key)
-    RollingCode(MSG_NUM, SenderID) = [Hash](MSG_NUM % SenderID)
-    Signature = [Hash](MSG + RollingCode(MSG_NUM, SenderID))
+## Running it
 
-Signature rules
-    - at the beginning of the signature add the degree rotation of the matrix
-    - after the degree rotation add a group of 5 random letters
-    - after 5 random letters add 3 number representation of matrix shift
-        - pad with 0's at the front if needed
-    - matrix translations can be converted to hexadecimal
-        - pad in a way to make the numbers fit in size, but not change the value
+You need a JDK, version 16 or newer. There are no other dependencies.
 
-=========== RULES ARE VOID
-    - first 9 bits are used to hide info on rotation
-        - 00 = 0
-        - 01 = 90
-        - 10 = 180
-        - 11 = 270
-        - last 7 bits of first 9 bits include shift information
-    - This tag is ADDED and does NOT REPLACE any of the signature
-        - this allows for sender verification while including information
-          on the encryption rules
-=========== VOID ENDS
+```sh
+./run.sh
+```
 
-=========== HEADER REQUIREMENTS
-Run ./run.sh to encrypt or decrypt a message
-Every encrypted message starts with an 11 character header
-    090QXJTK037
-    - 090   = rotation, must be 000, 090, 180 or 270
-    - QXJTK = 5 random letters A-Z, added automatically
-    - 037   = shift, must be 000 to 255, padded with 0's
-The matrix is rotated first, then shifted, then shuffled
-    - it is shuffled again after every character, so the same letter keeps changing
-    - the passphrase (optional) and the 5 random letters decide the shuffles
-    - the passphrase is NOT in the header, the receiver needs to know it
-    - a wrong passphrase gives scrambled text, not an error
-Keep the header on the message, it is needed to decrypt it
-The header is NOT encrypted yet, so without a passphrase anyone with this code can read the message
-Not supported in messages: " ` ~ new lines, and non-English characters
+This compiles `src/` into `build/` and starts the program, which prompts for everything it needs.
+
+Encrypting:
+
+```
+(e)ncrypt or (d)ecrypt? e
+Header requirements:
+  Rotation: 0, 90, 180 or 270
+  Shift:    a whole number from 0 to 255
+  (5 random letters are added between them for you)
+Rotation: 90
+Shift: 37
+Passphrase (optional, blank for none): blue tiger
+Message: something else
+Header:    090ZPFUG037 (rotation 90, shift 37)
+Encrypted: 090ZPFUG037{]127B1(\5gN@2#>1>{(@GgN\>RB
+```
+
+Decrypting:
+
+```
+(e)ncrypt or (d)ecrypt? d
+Encrypted message (include the header): 090ZPFUG037{]127B1(\5gN@2#>1>{(@GgN\>RB
+Passphrase (blank if none): blue tiger
+Header:    090ZPFUG037 (rotation 90, shift 37)
+Decrypted: something else
+```
+
+Send the whole `Encrypted:` value, including the header. The receiver also needs the passphrase,
+which is not part of the message.
+
+### Supported characters
+
+Letters, digits, spaces, and all English keyboard symbols except `"`, `` ` `` and `~`.
+New lines and non-English characters are not supported.
+
+## How it works
+
+### The header
+
+Every encrypted message starts with an 11-character, unencrypted header, such as `090QXJTK037`:
+
+| Part | Meaning |
+|---|---|
+| `090` | Rotation: `000`, `090`, `180` or `270` |
+| `QXJTK` | 5 random letters A-Z, added automatically |
+| `037` | Shift: `000` to `255` |
+
+### Encrypting a character
+
+1. Find the character in the matrix. If it appears more than once, pick one of its places at random.
+2. Rotate that position clockwise by the header's rotation.
+3. Shift it forward by the header's shift, wrapping around at the end of the matrix.
+4. Move it again using the current shuffle.
+5. Write the column label, then the row label, of where it ended up.
+6. Reshuffle the matrix before the next character.
+
+Decrypting undoes these steps in reverse order. An encrypted message is always
+`11 + 2 × message length` characters long.
+
+### The shuffle
+
+The passphrase and the header's 5 letters are turned into a key with PBKDF2 (HMAC-SHA256,
+600,000 iterations). The key drives a repeatable series of shuffles, so both sides stay in step.
+
+## Limitations
+
+- **Without a passphrase there is no secrecy.** Anyone with this code can read the message.
+- **A wrong passphrase gives scrambled text, not an error.** Most tampering isn't detected either.
+- **A lost pair scrambles everything after it**, because the shuffles fall out of step.
+- **The passphrase is shown on screen** as you type it.
+- **There are no automated tests.**
+
+## Project layout
+
+| Path | Purpose |
+|---|---|
+| `run.sh` | Compiles and runs the program |
+| `src/Main.java` | Prompts, input checks and output |
+| `src/Encoder.java`, `src/Decoder.java` | Convert whole messages to and from pairs |
+| `src/Header.java` | Reads and writes the header; does the rotation and shift |
+| `src/MatrixManager.java` | Holds the matrix and its labels; looks up characters and pairs |
+| `src/MatrixShuffle.java` | Derives the key and shuffles the matrix |
+| `src/HashManager.java` | SHA-256 and random string helpers, not used by the program yet |
+| `src/SignatureManager.java`, `src/RSAHandler.java` | Unfinished stubs for message signing |
+| `src/Text Files/` | Original design notes, partly out of date |
+
+## Planned: signatures
+
+Signatures would let the receiver check who sent a message and that it wasn't changed.
+The original idea is a rolling code based on the message number and sender ID:
+
+```
+SenderID                       = Hash(Sender_Private_Key)
+RollingCode(MSG_NUM, SenderID) = Hash(MSG_NUM % SenderID)
+Signature                      = Hash(MSG + RollingCode(MSG_NUM, SenderID))
+```
+
+None of this is implemented. The notes in `src/SignatureManager.java` discuss alternatives, and
+the full original design is in `src/Text Files/README.txt`.
+
+## Contributing
+
+1. Create an issue, or pick an existing one, and assign it to yourself.
+2. Open a branch with your name.
+3. When you finish, make the last commit message something like "finished, works as expected".
