@@ -29,7 +29,7 @@ public class SignatureManager {
     private final String senderID; // Supplied by the user, see Secrets
 
     public SignatureManager(Secrets secrets) {
-        senderID = secrets.senderId();
+        senderID = secrets.myId();
     }
 
     // Method to verify the integrity and authenticity of a message based on its signature

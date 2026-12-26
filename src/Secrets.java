@@ -9,16 +9,17 @@ import java.util.Map;
 
 // The secret values the user supplies when the program starts. None of them have defaults.
 //
-// The file has these 4 sections, in any order, each with its values on the lines right after its name:
-//   [sender-id]      1 line:   who is sending, for the signing feature
+// The file has these 5 sections, in any order, each with its values on the lines right after its name:
+//   [my-id]          1 line:   the name of the person using this file
+//   [their-id]       1 line:   the name of the person they exchange messages with
 //   [column-labels]  1 line:   16 different characters, the first character of each pair
 //   [row-labels]     1 line:   16 different characters, the second character of each pair
 //   [matrix]         16 lines: 16 characters each, spaces count
 // Between sections, blank lines and lines starting with # are ignored.
-public record Secrets(String senderId, char[][] matrix, String columnLabels, String rowLabels) {
+public record Secrets(String myId, String theirId, char[][] matrix, String columnLabels, String rowLabels) {
     private static final int SIZE = 16;
     private static final Map<String, Integer> SECTION_LINES = Map.of(
-            "[sender-id]", 1, "[column-labels]", 1, "[row-labels]", 1, "[matrix]", SIZE);
+            "[my-id]", 1, "[their-id]", 1, "[column-labels]", 1, "[row-labels]", 1, "[matrix]", SIZE);
 
     public static Secrets load(Path file) {
         List<String> lines;
@@ -42,7 +43,7 @@ public record Secrets(String senderId, char[][] matrix, String columnLabels, Str
                 throw new IllegalArgumentException("secrets file is missing lines in " + name);
             if (sections.put(name, lines.subList(i, i + count)) != null)
                 throw new IllegalArgumentException("secrets file has " + name + " more than once");
-            if (!name.equals("[sender-id]")) {
+            if (!name.endsWith("-id]")) {
                 for (int line = i; line < i + count; line++) {
                     if (lines.get(line).length() != SIZE)
                         throw new IllegalArgumentException("secrets file line " + (line + 1)
@@ -56,12 +57,20 @@ public record Secrets(String senderId, char[][] matrix, String columnLabels, Str
                 throw new IllegalArgumentException("secrets file is missing " + name);
         }
 
-        String senderId = sections.get("[sender-id]").get(0).trim();
-        if (senderId.isEmpty() || SECTION_LINES.containsKey(senderId))
-            throw new IllegalArgumentException("secrets file has no value for [sender-id]");
+        String myId = id(sections, "[my-id]");
+        String theirId = id(sections, "[their-id]");
+        if (myId.equals(theirId))
+            throw new IllegalArgumentException("[my-id] and [their-id] in the secrets file must be different");
         char[][] matrix = sections.get("[matrix]").stream().map(String::toCharArray).toArray(char[][]::new);
-        return new Secrets(senderId, matrix,
+        return new Secrets(myId, theirId, matrix,
                 labels(sections, "[column-labels]"), labels(sections, "[row-labels]"));
+    }
+
+    private static String id(Map<String, List<String>> sections, String name) {
+        String id = sections.get(name).get(0).trim();
+        if (id.isEmpty() || SECTION_LINES.containsKey(id))
+            throw new IllegalArgumentException("secrets file has no value for " + name);
+        return id;
     }
 
     private static String labels(Map<String, List<String>> sections, String name) {
